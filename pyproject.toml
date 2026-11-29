@@ -17,6 +17,9 @@ dependencies = ["numpy>=1.24"]
 dev = ["pytest>=8", "ruff>=0.6", "matplotlib>=3.7"]
 torch = ["torch>=2.2"]
 
+[project.scripts]
+mnist-download = "mnist.data:main"
+
 [project.urls]
 Repository = "https://github.com/tomasklepac/mnist-from-scratch"
 
