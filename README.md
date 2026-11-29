@@ -81,6 +81,8 @@ Verification on the 10,000 test images: identical predictions, maximum absolute 
 
 [`web/`](web) is a Next.js app that runs the exported CNN in the browser with `onnxruntime-web` (WebAssembly). There is no backend: the build is a static site.
 
+![Web demo](docs/figures/web_demo.png)
+
 A drawing does not look like an MNIST digit, so the app prepares it the same way MNIST was prepared ([`web/lib/preprocess.ts`](web/lib/preprocess.ts)):
 
 1. Crop the drawing to its bounding box.

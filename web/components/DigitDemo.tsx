@@ -182,7 +182,7 @@ export default function DigitDemo() {
               <li key={d} className={d === best ? styles.best : undefined}>
                 <span className={styles.barDigit}>{d}</span>
                 <span className={styles.track}>
-                  <span className={styles.fill} style={{ width: `${100 * p}%` }} />
+                  <span className={styles.fill} style={{ width: `${(100 * p).toFixed(2)}%` }} />
                 </span>
                 <span className={styles.value}>{(100 * p).toFixed(1)} %</span>
               </li>
