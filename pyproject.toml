@@ -20,6 +20,7 @@ torch = ["torch>=2.2"]
 [project.scripts]
 mnist-download = "mnist.data:main"
 mnist-train = "mnist.train:main"
+mnist-train-torch = "mnist.torch_models.train:main"
 mnist-plot = "mnist.plots:main"
 
 [project.urls]

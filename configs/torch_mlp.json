@@ -1,0 +1,14 @@
+{
+  "name": "torch_mlp",
+  "model": "mlp",
+  "seed": 0,
+  "hidden": [256, 128],
+  "optimizer": "adam",
+  "lr": 0.001,
+  "momentum": 0.9,
+  "weight_decay": 0.0001,
+  "lr_schedule": "cosine",
+  "batch_size": 128,
+  "epochs": 20,
+  "val_size": 5000
+}
