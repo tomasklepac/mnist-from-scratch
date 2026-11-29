@@ -19,6 +19,8 @@ torch = ["torch>=2.2"]
 
 [project.scripts]
 mnist-download = "mnist.data:main"
+mnist-train = "mnist.train:main"
+mnist-plot = "mnist.plots:main"
 
 [project.urls]
 Repository = "https://github.com/tomasklepac/mnist-from-scratch"

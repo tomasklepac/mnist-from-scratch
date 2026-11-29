@@ -63,13 +63,20 @@ class Sequential:
         return self.forward(x, training)
 
 
-def mlp(sizes: list[int], rng: np.random.Generator) -> Sequential:
-    """Build an MLP that outputs raw logits, e.g. ``mlp([784, 256, 128, 10], rng)``."""
+def mlp(
+    sizes: list[int],
+    rng: np.random.Generator,
+    dtype: np.dtype | type = np.float64,
+) -> Sequential:
+    """Build an MLP that outputs raw logits, e.g. ``mlp([784, 256, 128, 10], rng)``.
+
+    Training uses ``float32`` for speed. Gradient checks use ``float64``.
+    """
     if len(sizes) < 2:
         raise ValueError("need at least an input and an output size")
     layers: list[Layer] = []
     for i, (n_in, n_out) in enumerate(zip(sizes[:-1], sizes[1:], strict=True)):
-        layers.append(Dense(n_in, n_out, rng))
+        layers.append(Dense(n_in, n_out, rng, dtype=dtype))
         if i < len(sizes) - 2:
             layers.append(ReLU())
     return Sequential(layers)

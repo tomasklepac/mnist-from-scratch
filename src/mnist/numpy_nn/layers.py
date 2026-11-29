@@ -36,10 +36,16 @@ class Dense(Layer):
     stable in front of ReLU non-linearities.
     """
 
-    def __init__(self, in_features: int, out_features: int, rng: np.random.Generator):
+    def __init__(
+        self,
+        in_features: int,
+        out_features: int,
+        rng: np.random.Generator,
+        dtype: np.dtype | type = np.float64,
+    ):
         scale = np.sqrt(2.0 / in_features)
-        self.W = rng.normal(0.0, scale, size=(in_features, out_features))
-        self.b = np.zeros(out_features)
+        self.W = rng.normal(0.0, scale, size=(in_features, out_features)).astype(dtype)
+        self.b = np.zeros(out_features, dtype=dtype)
         self.dW = np.zeros_like(self.W)
         self.db = np.zeros_like(self.b)
         self._x: np.ndarray | None = None
