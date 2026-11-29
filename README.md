@@ -62,6 +62,21 @@ mnist-results runs/numpy_mlp runs/torch_mlp runs/torch_cnn   # prints the table 
 
 Training is reproducible: the config fixes the seed, the validation split and the batch order.
 
+## ONNX export
+
+The CNN is exported to ONNX for in-browser inference and checked against PyTorch on the full test set:
+
+```bash
+pip install -e ".[onnx]"
+mnist-export runs/torch_cnn          # writes runs/torch_cnn/model.onnx and verifies it
+```
+
+| Input | Output |
+| --- | --- |
+| `input`: `float32 [batch, 1, 28, 28]`, white digit on black, values in [0, 1] | `logits`: `float32 [batch, 10]`, apply softmax for probabilities |
+
+Verification on the 10,000 test images: identical predictions, maximum absolute difference of the logits 1e-5, accuracy 99.30 % in both runtimes. The exported graph has only `Conv`, `MaxPool`, `Relu`, `Reshape` and `Gemm` nodes (opset 18). Batch normalisation is folded into the convolutions and dropout is removed.
+
 ## License
 
 MIT

@@ -15,12 +15,14 @@ dependencies = ["numpy>=1.24"]
 
 [project.optional-dependencies]
 dev = ["pytest>=8", "ruff>=0.6", "matplotlib>=3.7"]
-torch = ["torch>=2.2"]
+torch = ["torch>=2.6"]
+onnx = ["onnx>=1.17", "onnxruntime>=1.20", "onnxscript>=0.2"]
 
 [project.scripts]
 mnist-download = "mnist.data:main"
 mnist-train = "mnist.train:main"
 mnist-train-torch = "mnist.torch_models.train:main"
+mnist-export = "mnist.torch_models.export:main"
 mnist-plot = "mnist.plots:main"
 mnist-results = "mnist.results:main"
 
