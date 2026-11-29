@@ -77,6 +77,28 @@ mnist-export runs/torch_cnn          # writes runs/torch_cnn/model.onnx and veri
 
 Verification on the 10,000 test images: identical predictions, maximum absolute difference of the logits 1e-5, accuracy 99.30 % in both runtimes. The exported graph has only `Conv`, `MaxPool`, `Relu`, `Reshape` and `Gemm` nodes (opset 18). Batch normalisation is folded into the convolutions and dropout is removed.
 
+## Web demo
+
+[`web/`](web) is a Next.js app that runs the exported CNN in the browser with `onnxruntime-web` (WebAssembly). There is no backend: the build is a static site.
+
+A drawing does not look like an MNIST digit, so the app prepares it the same way MNIST was prepared ([`web/lib/preprocess.ts`](web/lib/preprocess.ts)):
+
+1. Crop the drawing to its bounding box.
+2. Scale it to fit a 20 x 20 box, keeping the aspect ratio (area averaging).
+3. Place it in a 28 x 28 image so that its centre of mass is in the middle.
+
+The page shows this 28 x 28 model input next to the prediction.
+
+```bash
+cd web
+npm install
+npm run dev        # http://localhost:3000
+npm test           # preprocessing unit tests
+npm run build      # static site in web/out/
+```
+
+After retraining, copy the new model with `mnist-export runs/torch_cnn --out web/public/model.onnx`.
+
 ## License
 
 MIT
