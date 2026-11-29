@@ -6,13 +6,37 @@ A neural network written in pure NumPy, trained on MNIST and compared with PyTor
 
 Work in progress. See the [milestones](https://github.com/tomasklepac/mnist-from-scratch/milestones) for the plan.
 
-## Current result
+## Results
 
-| Model | Implementation | Parameters | Test accuracy | Training time |
-| --- | --- | ---: | ---: | ---: |
-| MLP 784-256-128-10 | NumPy | 235,146 | 98.23 % | 78 s (CPU) |
+| Model | Implementation | Parameters | Weights | Epochs | Training time | Test accuracy |
+| --- | --- | ---: | ---: | ---: | ---: | ---: |
+| MLP 784-256-128-10 | NumPy (from scratch) | 235,146 | 0.94 MB | 20 | 113 s | 98.23 % |
+| MLP 784-256-128-10 | PyTorch | 235,146 | 0.94 MB | 20 | 31 s | 98.18 % |
+| CNN 32-64 conv + 128 dense | PyTorch | 421,834 | 1.69 MB | 12 | 386 s | 99.30 % |
 
-![Learning curves](docs/figures/numpy_mlp_curves.png)
+Hardware: AMD Ryzen 5 5500U, CPU only. All runs use the same validation split (5,000 images), seed, batch size (128), optimizer (Adam, lr 1e-3, weight decay 1e-4) and cosine learning rate schedule. Test accuracy is measured once, on the official 10,000 test images.
+
+Observations:
+
+- The NumPy MLP and the PyTorch MLP reach the same accuracy. The difference of 0.05 % is 5 test images. Together with the gradient checks in the tests, this shows that the hand-written backpropagation is correct.
+- PyTorch trains the same MLP about 3.6 times faster on the same CPU, mainly because of fused, multi-threaded kernels.
+- Both MLPs fit the training set completely and the validation loss stops falling after about 7 epochs. The CNN, with dropout and batch normalisation, overfits much less and makes 2.5 times fewer errors on the test set.
+
+### Learning curves
+
+NumPy MLP:
+
+![NumPy MLP learning curves](docs/figures/numpy_mlp_curves.png)
+
+PyTorch CNN:
+
+![PyTorch CNN learning curves](docs/figures/torch_cnn_curves.png)
+
+### Confusion matrices
+
+| NumPy MLP (177 errors) | PyTorch CNN (70 errors) |
+| --- | --- |
+| ![NumPy MLP confusion matrix](docs/figures/numpy_mlp_confusion.png) | ![PyTorch CNN confusion matrix](docs/figures/torch_cnn_confusion.png) |
 
 ## Quick start
 
@@ -25,6 +49,15 @@ mnist-download                                 # about 11 MB, cached in data/
 mnist-train --config configs/numpy_mlp.json    # writes runs/numpy_mlp/
 mnist-plot runs/numpy_mlp --out docs/figures
 pytest
+```
+
+PyTorch baselines (CPU build):
+
+```bash
+pip install torch --index-url https://download.pytorch.org/whl/cpu
+mnist-train-torch --config configs/torch_mlp.json
+mnist-train-torch --config configs/torch_cnn.json
+mnist-results runs/numpy_mlp runs/torch_mlp runs/torch_cnn   # prints the table above
 ```
 
 Training is reproducible: the config fixes the seed, the validation split and the batch order.

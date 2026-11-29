@@ -22,6 +22,7 @@ mnist-download = "mnist.data:main"
 mnist-train = "mnist.train:main"
 mnist-train-torch = "mnist.torch_models.train:main"
 mnist-plot = "mnist.plots:main"
+mnist-results = "mnist.results:main"
 
 [project.urls]
 Repository = "https://github.com/tomasklepac/mnist-from-scratch"
