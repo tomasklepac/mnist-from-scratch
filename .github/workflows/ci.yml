@@ -45,7 +45,7 @@ jobs:
       - run: pytest
 
   test-torch:
-    name: Test with PyTorch (CPU)
+    name: Test with PyTorch and ONNX (CPU)
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
@@ -55,5 +55,5 @@ jobs:
           cache: pip
           cache-dependency-path: pyproject.toml
       - run: pip install torch --index-url https://download.pytorch.org/whl/cpu
-      - run: pip install -e ".[dev]"
-      - run: pytest tests/test_torch_models.py -v
+      - run: pip install -e ".[dev,onnx]"
+      - run: pytest tests/test_torch_models.py tests/test_onnx.py -v
