@@ -1,0 +1,16 @@
+{
+  "name": "torch_cnn",
+  "model": "cnn",
+  "seed": 0,
+  "channels": [32, 64],
+  "hidden": [128],
+  "dropout": 0.25,
+  "optimizer": "adam",
+  "lr": 0.001,
+  "momentum": 0.9,
+  "weight_decay": 0.0001,
+  "lr_schedule": "cosine",
+  "batch_size": 128,
+  "epochs": 12,
+  "val_size": 5000
+}

@@ -19,7 +19,10 @@ from __future__ import annotations
 import argparse
 import json
 import math
+import os
+import platform
 import time
+from collections.abc import Callable
 from dataclasses import asdict, dataclass, field, fields
 from pathlib import Path
 
@@ -74,6 +77,28 @@ def learning_rate(cfg: Config, epoch: int) -> float:
     raise ValueError(f"unknown lr_schedule: {cfg.lr_schedule}")
 
 
+def split_train_val(dataset: mnist_data.MNIST, val_size: int, rng: np.random.Generator):
+    """Fixed train/validation split of the official training set."""
+    perm = rng.permutation(len(dataset.x_train))
+    val_idx, train_idx = perm[:val_size], perm[val_size:]
+    return (
+        dataset.x_train[train_idx],
+        dataset.y_train[train_idx],
+        dataset.x_train[val_idx],
+        dataset.y_train[val_idx],
+    )
+
+
+def print_epoch(row: dict) -> None:
+    print(
+        f"epoch {row['epoch']:3d}  lr {row['lr']:.2e}  "
+        f"train loss {row['train_loss']:.4f} acc {row['train_acc']:.4f}  "
+        f"val loss {row['val_loss']:.4f} acc {row['val_acc']:.4f}  "
+        f"{row['seconds']:.1f}s",
+        flush=True,
+    )
+
+
 def evaluate(model: Sequential, x: np.ndarray, y: np.ndarray, batch_size: int = 2048):
     """Mean loss and accuracy over a dataset, in batches."""
     loss_fn = CrossEntropyLoss()
@@ -90,11 +115,7 @@ def train(cfg: Config, dataset: mnist_data.MNIST, verbose: bool = True) -> dict:
     """Train a model and return it with its history and test metrics."""
     rng = np.random.default_rng(cfg.seed)
 
-    # Fixed train/validation split from the official training set.
-    perm = rng.permutation(len(dataset.x_train))
-    val_idx, train_idx = perm[: cfg.val_size], perm[cfg.val_size :]
-    x_train, y_train = dataset.x_train[train_idx], dataset.y_train[train_idx]
-    x_val, y_val = dataset.x_train[val_idx], dataset.y_train[val_idx]
+    x_train, y_train, x_val, y_val = split_train_val(dataset, cfg.val_size, rng)
 
     model = mlp([INPUT_SIZE, *cfg.hidden, NUM_CLASSES], rng, dtype=np.float32)
     opt = make_optimizer(cfg, model)
@@ -128,13 +149,7 @@ def train(cfg: Config, dataset: mnist_data.MNIST, verbose: bool = True) -> dict:
         }
         history.append(row)
         if verbose:
-            print(
-                f"epoch {row['epoch']:3d}  lr {row['lr']:.2e}  "
-                f"train loss {row['train_loss']:.4f} acc {row['train_acc']:.4f}  "
-                f"val loss {row['val_loss']:.4f} acc {row['val_acc']:.4f}  "
-                f"{row['seconds']:.1f}s",
-                flush=True,
-            )
+            print_epoch(row)
     train_seconds = time.perf_counter() - start
 
     y_pred = model.predict(dataset.x_test)
@@ -153,20 +168,66 @@ def train(cfg: Config, dataset: mnist_data.MNIST, verbose: bool = True) -> dict:
     }
 
 
-def save_run(cfg: Config, result: dict, out_dir: Path) -> Path:
+def cpu_name() -> str:
+    """Readable CPU model name, e.g. 'AMD Ryzen 5 5500U with Radeon Graphics'."""
+    try:
+        if platform.system() == "Windows":
+            import winreg
+
+            key = winreg.OpenKey(
+                winreg.HKEY_LOCAL_MACHINE, r"HARDWARE\DESCRIPTION\System\CentralProcessor\0"
+            )
+            return str(winreg.QueryValueEx(key, "ProcessorNameString")[0]).strip()
+        if platform.system() == "Linux":
+            for line in Path("/proc/cpuinfo").read_text().splitlines():
+                if line.startswith("model name"):
+                    return line.split(":", 1)[1].strip()
+    except OSError:
+        pass
+    return platform.processor() or platform.machine()
+
+
+def hardware() -> dict:
+    """Short description of the machine, stored with the metrics."""
+    return {
+        "cpu": cpu_name(),
+        "cpu_count": os.cpu_count(),
+        "os": platform.system(),
+        "python": platform.python_version(),
+        "numpy": np.__version__,
+    }
+
+
+def save_run(
+    cfg: Config,
+    result: dict,
+    out_dir: Path,
+    save_model: Callable[[Path], None] | None = None,
+    model_file: str = "model.npz",
+) -> Path:
+    """Write config, weights, history, metrics and confusion matrix to ``out_dir/cfg.name``.
+
+    ``save_model`` writes the weights. By default it calls ``result["model"].save``.
+    """
     run_dir = out_dir / cfg.name
     run_dir.mkdir(parents=True, exist_ok=True)
     (run_dir / "config.json").write_text(json.dumps(asdict(cfg), indent=2) + "\n")
     (run_dir / "history.json").write_text(json.dumps(result["history"], indent=2) + "\n")
-    result["model"].save(run_dir / "model.npz")
+    model_path = run_dir / model_file
+    (save_model or result["model"].save)(model_path)
     np.save(run_dir / "confusion_matrix.npy", result["confusion_matrix"])
-    metrics = dict(result["metrics"], model_bytes=(run_dir / "model.npz").stat().st_size)
+    metrics = dict(
+        result["metrics"],
+        model_bytes=model_path.stat().st_size,
+        hardware=hardware(),
+    )
     (run_dir / "metrics.json").write_text(json.dumps(metrics, indent=2) + "\n")
     return run_dir
 
 
-def main(argv: list[str] | None = None) -> None:
-    parser = argparse.ArgumentParser(description="Train the NumPy MLP on MNIST.")
+def parse_args(argv: list[str] | None, config_cls: type[Config], description: str):
+    """Read ``--config`` and apply CLI overrides. Returns ``(cfg, args)``."""
+    parser = argparse.ArgumentParser(description=description)
     parser.add_argument("--config", type=Path, help="JSON config file")
     parser.add_argument("--data-dir", type=Path, default=mnist_data.DEFAULT_DATA_DIR)
     parser.add_argument("--out-dir", type=Path, default=Path("runs"))
@@ -174,12 +235,16 @@ def main(argv: list[str] | None = None) -> None:
         parser.add_argument(f"--{name.replace('_', '-')}", dest=name, default=None)
     args = parser.parse_args(argv)
 
-    cfg = Config.from_json(args.config) if args.config else Config()
+    cfg = config_cls.from_json(args.config) if args.config else config_cls()
     for f in fields(cfg):
         value = getattr(args, f.name, None)
         if value is not None:
             setattr(cfg, f.name, type(getattr(cfg, f.name))(value))
+    return cfg, args
 
+
+def main(argv: list[str] | None = None) -> None:
+    cfg, args = parse_args(argv, Config, "Train the NumPy MLP on MNIST.")
     print(json.dumps(asdict(cfg)))
     dataset = mnist_data.load(args.data_dir)
     result = train(cfg, dataset)
