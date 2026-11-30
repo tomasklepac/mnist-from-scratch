@@ -18,4 +18,6 @@ npm run build       # static export in out/
 | `lib/model.ts` | Loads the model once and runs inference, one call at a time |
 | `components/DigitDemo.tsx` | Drawing canvas, prediction and probability bars |
 
+Live at [mnist-from-scratch.vercel.app](https://mnist-from-scratch.vercel.app). Deploy from this folder with `npx vercel deploy --prod`. `vercel.json` sets the Next.js preset; without it Vercel serves only `public/`.
+
 See the [main README](../README.md) for training and export.
