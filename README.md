@@ -4,6 +4,8 @@
 
 A neural network written in pure NumPy, trained on MNIST and compared with PyTorch models. The best model runs in the browser through ONNX.
 
+Live demo: [mnist-from-scratch.vercel.app](https://mnist-from-scratch.vercel.app)
+
 Work in progress. See the [milestones](https://github.com/tomasklepac/mnist-from-scratch/milestones) for the plan.
 
 ## Results
